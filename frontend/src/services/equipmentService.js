@@ -3,12 +3,14 @@ import { supabase, isConfigured } from '../lib/supabaseClient';
 export const STATUSES = ['Pending', 'Approved', 'Denied'];
 
 function client() {
-  if (!isConfigured) {
-    throw new Error('Supabase is not configured. Copy .env.example to .env and add your project URL and anon key.');
-  }
-  return supabase;
-}
+    if (!isConfigured) {
+        throw new Error(
+            'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local.'
+        );
+    }
 
+    return supabase;
+}
 /** Translate PostgreSQL / PostgREST errors into user-friendly messages. */
 export function mapSupabaseError(error) {
   if (!error) return null;

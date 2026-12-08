@@ -1,10 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const publishableKey =
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-export const isConfigured = Boolean(url && anonKey);
+export const isConfigured = Boolean(url && publishableKey);
 
-// The anon key is public by design; Row Level Security in schema.sql
-// controls what it may read/write.
-export const supabase = isConfigured ? createClient(url, anonKey) : null;
+// The publishable key is safe for frontend use.
+// Row Level Security controls database access.
+export const supabase = isConfigured
+    ? createClient(url, publishableKey)
+    : null;

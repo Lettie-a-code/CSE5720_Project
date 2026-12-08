@@ -41,54 +41,58 @@ export function getEquipmentAvailability() {
 
 /** SELECT room reservations with their event name for the dropdown. */
 export function getRoomReservations() {
-  return run(
-    client().from('room_reservations')
-      .select('reservation_id, start_time, events ( event_name ), rooms ( building, room_number )')
-      .order('reservation_id')
-  );
+    return run(
+        client()
+            .from('room_reservations')
+            .select(`
+        reservation_id,
+        reservation_date,
+        events ( event_name ),
+        rooms ( building, room_number )
+      `)
+            .order('reservation_id')
+    );
 }
 
 /** SELECT equipment reservations joined (via FKs) to equipment and events. */
 export async function searchReservations({ equipmentType = '', status = '' } = {}) {
-  let q = client()
-    .from('equipment_reservations')
-    .select(`
-      equipment_reservation_id,
-      quantity_requested,
-      checkout_time,
-      return_time,
-      request_status,
-      equipment!inner ( equipment_type ),
-      room_reservations ( reservation_id, events ( event_name ) )
-    `);
+    let q = client()
+        .from('equipment_reservation')
+        .select(`
+    equipment_reservation_id,
+    quantity,
+    event_id,
+    equipment!inner ( equipment_type ),
+    events ( event_name )
+  `);
 
   // Filter values are sent as bound parameters, never concatenated into SQL.
   if (equipmentType) q = q.eq('equipment.equipment_type', equipmentType);
-  if (status) q = q.eq('request_status', status);
+  //if (status) q = q.eq('request_status', status);
 
   const rows = await run(q.order('equipment_reservation_id'));
-  return rows.map((r) => ({
-    id: r.equipment_reservation_id,
-    eventName: r.room_reservations?.events?.event_name ?? '—',
-    equipmentType: r.equipment?.equipment_type ?? '—',
-    quantity: r.quantity_requested,
-    checkoutTime: r.checkout_time,
-    returnTime: r.return_time,
-    status: r.request_status,
-  }));
+    return rows.map((r) => ({
+        id: r.equipment_reservation_id,
+        eventName: r.events?.event_name ?? '—',
+        equipmentType: r.equipment?.equipment_type ?? '—',
+        quantity: r.quantity,
+        checkoutTime: '—',
+        returnTime: '—',
+        status: '—',
+    }));
 }
 
-/** INSERT a new Pending reservation; returns generated id + status. */
-export function createReservation({ reservationId, equipmentId, quantity }) {
-  return run(
-    client().from('equipment_reservations')
-      .insert({
-        reservation_id: Number(reservationId),
-        equipment_id: Number(equipmentId),
-        quantity_requested: Number(quantity),
-        request_status: 'Pending',
-      })
-      .select('equipment_reservation_id, request_status')
-      .single()
-  );
+/** Insert an equipment reservation. */
+export function createReservation({ eventId, equipmentId, quantity }) {
+    return run(
+        client()
+            .from('equipment_reservation')
+            .insert({
+                event_id: Number(eventId),
+                equipment_id: Number(equipmentId),
+                quantity: Number(quantity),
+            })
+            .select('equipment_reservation_id')
+            .single()
+    );
 }
